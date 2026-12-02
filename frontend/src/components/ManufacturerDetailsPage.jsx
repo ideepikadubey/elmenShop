@@ -13,10 +13,10 @@ const MANUFACTURER_UNITS = [
   {
     serialNumber: '2',
     plantCode: 'MD',
-    name: 'Muscle Dominator Pvt Ltd',
+    name: 'MUSCLE DOMINATOR PVT. LTD.',
     subName: '',
-    address: '',
-    pincode: '',
+    address: 'B-1, Bajrang Vihar, Jaipur (Rajasthan)',
+    pincode: '302018',
   },
 ];
 
