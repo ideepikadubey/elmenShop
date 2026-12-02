@@ -17,7 +17,7 @@ import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
 import Offers from './components/Offers';
 import DisclaimerModal from './components/DisclaimerModal';
-import ManufacturerModal from './components/ManufacturerModal';
+import ManufacturerDetailsPage from './components/ManufacturerDetailsPage';
 import TermsPolicyModal from './components/TermsPolicyModal';
 import TrackOrder from './components/TrackOrder';
 import LeadPopupModal from './components/LeadPopupModal';
@@ -127,7 +127,6 @@ export default function App() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [userOrders, setUserOrders] = useState([]);
   const [isDisclaimerOpen, setIsDisclaimerOpen] = useState(false);
-  const [isManufacturerOpen, setIsManufacturerOpen] = useState(false);
   const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [legalActiveTab, setLegalActiveTab] = useState('terms');
   const [isReturnPolicyOpen, setIsReturnPolicyOpen] = useState(false);
@@ -301,9 +300,12 @@ export default function App() {
     return () => window.removeEventListener('elmen:openDisclaimer', handler);
   }, []);
 
-  // Open manufacturer details modal when triggered from footer
+  // Open manufacturer details page when triggered from footer
   useEffect(() => {
-    const handler = () => setIsManufacturerOpen(true);
+    const handler = () => {
+      setActiveTab('manufacturer-details');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
     window.addEventListener('elmen:openManufacturer', handler);
     return () => window.removeEventListener('elmen:openManufacturer', handler);
   }, []);
@@ -546,7 +548,7 @@ export default function App() {
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
-    <div style={{ position: 'relative', minHeight: '100vh' }}>
+    <div className="app-shell" style={{ position: 'relative', minHeight: '100vh' }}>
       {activeTab !== 'admin' && (
         <Navbar
           cartCount={cartCount}
@@ -588,6 +590,13 @@ export default function App() {
       ) : activeTab === 'lab-reports' ? (
         <LabReportsPage
           onGoBack={() => setActiveTab('home')}
+        />
+      ) : activeTab === 'manufacturer-details' ? (
+        <ManufacturerDetailsPage
+          onGoBack={() => {
+            setActiveTab('home');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
         />
       ) : (
         <>
@@ -840,7 +849,7 @@ export default function App() {
               </div>
 
               {/* 3x2 Grid Showcase */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '24px' }}>
 
                 {/* Feature 1 */}
                 <div
@@ -1547,12 +1556,6 @@ export default function App() {
       {isDisclaimerOpen && (
         <DisclaimerModal
           onClose={() => setIsDisclaimerOpen(false)}
-        />
-      )}
-
-      {isManufacturerOpen && (
-        <ManufacturerModal
-          onClose={() => setIsManufacturerOpen(false)}
         />
       )}
 

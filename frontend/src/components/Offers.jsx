@@ -99,7 +99,7 @@ export default function Offers({ onGoBack, onShopClick }) {
 
         {/* Hero Section */}
         <div style={{ textAlign: 'center', marginBottom: '52px' }}>
-          <h1 style={{ fontSize: '3rem', fontWeight: 900, color: '#0f172a', margin: '0 0 14px 0', letterSpacing: '-1.5px', lineHeight: '1.1' }}>
+          <h1 style={{ fontSize: 'clamp(1.85rem, 6vw, 3rem)', fontWeight: 900, color: '#0f172a', margin: '0 0 14px 0', letterSpacing: '-1.5px', lineHeight: '1.1' }}>
             Offers & <span style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Coupons</span>
           </h1>
           <p style={{ color: '#475569', fontSize: '1.1rem', maxWidth: '560px', margin: '0 auto', lineHeight: '1.6', fontWeight: 500 }}>
@@ -149,7 +149,7 @@ export default function Offers({ onGoBack, onShopClick }) {
             </button>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '24px' }}>
             {offers.map(offer => {
               const days = daysLeft(offer.endDate);
               const urgent = days <= 3 && days >= 0;
@@ -158,6 +158,7 @@ export default function Offers({ onGoBack, onShopClick }) {
               return (
                 <div
                   key={offer._id}
+                  className="offer-card-item"
                   style={{
                     backgroundColor: '#ffffff',
                     border: `1.5px solid ${urgent ? '#fecaca' : '#e2e8f0'}`,
@@ -257,9 +258,10 @@ export default function Offers({ onGoBack, onShopClick }) {
                   </div>
 
                   {/* Coupon Box & Copy CTA */}
-                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                  <div className="offer-coupon-row" style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                     <div style={{
                       flex: 1,
+                      minWidth: 0,
                       background: '#f8fafc',
                       border: '1.5px dashed #cbd5e1',
                       borderRadius: '14px',
@@ -270,12 +272,14 @@ export default function Offers({ onGoBack, onShopClick }) {
                       color: '#b45309',
                       letterSpacing: '2px',
                       textAlign: 'center',
-                      userSelect: 'all'
+                      userSelect: 'all',
+                      overflowWrap: 'anywhere'
                     }}>
                       {offer.code}
                     </div>
 
                     <button
+                      className="offer-copy-btn"
                       onClick={() => handleCopy(offer.code)}
                       style={{
                         background: isCopied ? '#f0fdf4' : 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',

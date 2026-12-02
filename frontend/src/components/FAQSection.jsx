@@ -37,7 +37,7 @@ export default function FAQSection() {
         
         <div className="section-header" style={{ textAlign: 'center', marginBottom: '50px' }}>
           <span style={{ color: 'var(--primary-yellow)', fontSize: '0.85rem', fontWeight: 'bold', letterSpacing: '3px', textTransform: 'uppercase' }}>FAQ HELP CENTER</span>
-          <h2 style={{ textTransform: 'uppercase', fontWeight: 900, fontSize: '2.5rem', marginTop: '10px', color: '#1a1a1a' }}>
+          <h2 style={{ textTransform: 'uppercase', fontWeight: 900, fontSize: 'clamp(1.5rem, 5.5vw, 2.5rem)', marginTop: '10px', color: '#1a1a1a' }}>
             Frequently Asked <span style={{ color: 'var(--primary-yellow)' }}>Questions</span>
           </h2>
           <p style={{ color: '#555555', margin: '16px auto 0', fontSize: '1rem', maxWidth: '600px', marginLeft: 'auto', marginRight: 'auto' }}>
@@ -91,11 +91,11 @@ export default function FAQSection() {
                 </button>
 
                 <div 
+                  className={isOpen ? 'faq-answer' : 'faq-answer-closed'}
                   style={{
-                    maxHeight: isOpen ? '250px' : '0px',
+                    maxHeight: isOpen ? '320px' : '0px',
                     opacity: isOpen ? 1 : 0,
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    padding: isOpen ? '0 24px 24px 60px' : '0 24px'
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
                   }}
                 >
                   <p style={{ color: '#555555', fontSize: '0.95rem', lineHeight: '1.6', margin: 0 }}>

@@ -140,7 +140,7 @@ export default function TrackOrder({ initialAwb = '', onGoBack }) {
 
         {/* Title Section */}
         <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <h1 style={{ fontSize: '2.8rem', fontWeight: 900, color: '#0f172a', margin: '0 0 14px 0', letterSpacing: '-1.5px', lineHeight: '1.1' }}>
+          <h1 style={{ fontSize: 'clamp(1.85rem, 6vw, 2.8rem)', fontWeight: 900, color: '#0f172a', margin: '0 0 14px 0', letterSpacing: '-1.5px', lineHeight: '1.1' }}>
             Track Your <span style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Order</span>
           </h1>
           <p style={{ color: '#475569', fontSize: '1.05rem', maxWidth: '520px', margin: '0 auto', lineHeight: '1.6', fontWeight: 500 }}>
@@ -150,6 +150,7 @@ export default function TrackOrder({ initialAwb = '', onGoBack }) {
 
         {/* Search Panel Card */}
         <div
+          className="track-search-card"
           style={{
             backgroundColor: 'rgba(255, 255, 255, 0.85)',
             backdropFilter: 'blur(20px)',
@@ -163,7 +164,7 @@ export default function TrackOrder({ initialAwb = '', onGoBack }) {
           }}
         >
           <form onSubmit={handleTrackSubmit} style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <div style={{ flex: 1, minWidth: '280px', position: 'relative' }}>
+            <div style={{ flex: '1 1 240px', minWidth: 0, position: 'relative' }}>
               <input
                 type="text"
                 placeholder="Enter AWB Tracking Number..."
@@ -198,6 +199,7 @@ export default function TrackOrder({ initialAwb = '', onGoBack }) {
             </div>
             <button
               type="submit"
+              className="track-submit-btn"
               disabled={isLoading || !awb.trim()}
               style={{
                 padding: '18px 40px',
@@ -259,6 +261,7 @@ export default function TrackOrder({ initialAwb = '', onGoBack }) {
         {/* Active Tracking Portal */}
         {trackingData && (
           <div
+            className="track-portal-card"
             style={{
               backgroundColor: '#ffffff',
               borderRadius: '24px',

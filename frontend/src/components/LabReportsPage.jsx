@@ -3,7 +3,7 @@ import { FileText, ArrowLeft, ExternalLink, ShieldCheck } from 'lucide-react';
 
 export default function LabReportsPage({ onGoBack }) {
   return (
-    <div style={{ minHeight: '80vh', padding: '60px 0 100px', backgroundColor: '#000000', color: '#ffffff' }}>
+    <div className="lab-reports-wrapper" style={{ minHeight: '80vh', padding: '140px 0 90px', backgroundColor: '#000000', color: '#ffffff' }}>
       <div className="container">
         {/* Navigation back button */}
         <button
@@ -36,7 +36,7 @@ export default function LabReportsPage({ onGoBack }) {
         </button>
 
         <div className="section-header" style={{ marginBottom: '40px' }}>
-          <h1 style={{ fontSize: '2.8rem', fontWeight: 900, textTransform: 'uppercase', color: '#ffffff' }}>
+          <h1 style={{ fontSize: 'clamp(1.6rem, 6vw, 2.8rem)', fontWeight: 900, textTransform: 'uppercase', color: '#ffffff' }}>
             Official Laboratory <span style={{ color: 'var(--primary-yellow)' }}>Analysis Reports</span>
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '1.05rem', maxWidth: '720px', margin: '12px auto 0' }}>
@@ -45,7 +45,7 @@ export default function LabReportsPage({ onGoBack }) {
         </div>
 
         <div 
-          className="animate-fade-in"
+          className="animate-fade-in lab-reports-card"
           style={{ 
             display: 'flex', 
             flexDirection: 'column', 
@@ -87,7 +87,7 @@ export default function LabReportsPage({ onGoBack }) {
 
           {/* Embedded In-Browser PDF Previewer */}
           <div style={{ width: '100%', marginTop: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 24px', background: '#111827', border: '1px solid #374151', borderBottom: 'none', borderRadius: '16px 16px 0 0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', padding: '14px 20px', background: '#111827', border: '1px solid #374151', borderBottom: 'none', borderRadius: '16px 16px 0 0' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--primary-yellow)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <ShieldCheck size={16} /> Accredited NABL Test Certificate
               </span>
@@ -96,6 +96,7 @@ export default function LabReportsPage({ onGoBack }) {
             <iframe 
               src="/LAB TEST REPORT.pdf#toolbar=0" 
               title="EL MEN Nutrition Lab Report Certificate"
+              className="lab-reports-iframe"
               style={{ 
                 width: '100%', 
                 height: '750px', 

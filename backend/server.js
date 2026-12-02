@@ -1,9 +1,9 @@
-require('dotenv').config();
+const path        = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express     = require('express');
 const cors        = require('cors');
 const helmet      = require('helmet');
 const rateLimit   = require('express-rate-limit');
-const path        = require('path');
 const connectDB   = require('./config/db');
 
 // Route imports
@@ -29,8 +29,10 @@ app.use(helmet({
 }));
 
 app.use(cors({
-  origin:      [
+  origin: [
     process.env.CLIENT_URL || 'http://localhost:5174',
+    'https://elmen.in',
+    'https://www.elmen.in',
     'http://localhost:5173',
     'http://localhost:5174'
   ],

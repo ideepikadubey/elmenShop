@@ -35,7 +35,7 @@ export default function Footer({ onNavClick }) {
           borderBottom: '1px solid #1a1a1a'
         }}>
           {/* Brand Col */}
-          <div style={{ flex: '1 1 350px', minWidth: '280px' }}>
+          <div style={{ flex: '1 1 320px', minWidth: 0, maxWidth: '100%' }}>
             <div 
               style={{ 
                 cursor: 'pointer', 
@@ -67,7 +67,7 @@ export default function Footer({ onNavClick }) {
           </div>
 
           {/* WhatsApp / Social Col */}
-          <div style={{ flex: '1 1 380px', minWidth: '280px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ flex: '1 1 320px', minWidth: 0, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div>
               <h4 style={{
                 fontSize: '0.9rem',
@@ -84,7 +84,7 @@ export default function Footer({ onNavClick }) {
               </p>
 
               {/* Form container matching the screenshot style */}
-              <form onSubmit={handleWhatsAppSubmit} style={{
+              <form className="footer-whatsapp-form" onSubmit={handleWhatsAppSubmit} style={{
                 display: 'flex',
                 alignItems: 'center',
                 background: '#141414',
@@ -92,6 +92,7 @@ export default function Footer({ onNavClick }) {
                 borderRadius: '50px',
                 padding: '4px 6px 4px 18px',
                 maxWidth: '420px',
+                width: '100%',
                 transition: 'border-color 0.2s'
               }}>
                 <input
@@ -101,6 +102,7 @@ export default function Footer({ onNavClick }) {
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   style={{
                     flex: 1,
+                    minWidth: 0,
                     background: 'none',
                     border: 'none',
                     outline: 'none',
@@ -112,6 +114,7 @@ export default function Footer({ onNavClick }) {
                 />
                 <button
                   type="submit"
+                  className="footer-whatsapp-btn"
                   style={{
                     background: '#25d366',
                     color: '#fff',
@@ -152,7 +155,7 @@ export default function Footer({ onNavClick }) {
         </div>
 
         {/* Middle footer links row (styled exactly like the screenshot navigation) */}
-        <div style={{
+        <div className="footer-links-row" style={{
           padding: '24px 0',
           borderBottom: '1px solid #1a1a1a',
           display: 'flex',

@@ -105,7 +105,7 @@ export default function AuthenticityPage({ onGoBack }) {
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#fffbeb', border: '1px solid #fde68a', padding: '5px 14px', borderRadius: '20px', color: '#b45309', fontSize: '0.75rem', fontWeight: 800, letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '12px' }}>
             <ShieldCheck size={14} /> Official Verification Portal
           </div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 900, textTransform: 'uppercase', color: '#0f172a', margin: 0, letterSpacing: '0.5px' }}>
+          <h1 style={{ fontSize: 'clamp(1.45rem, 5vw, 1.75rem)', fontWeight: 900, textTransform: 'uppercase', color: '#0f172a', margin: 0, letterSpacing: '0.5px' }}>
             Product <span style={{ color: '#d97706' }}>Authenticity Check</span>
           </h1>
           <p style={{ color: '#64748b', fontSize: '0.92rem', maxWidth: '520px', margin: '10px auto 0', lineHeight: 1.5, fontWeight: 500 }}>
@@ -115,7 +115,7 @@ export default function AuthenticityPage({ onGoBack }) {
 
         {/* Compact Centered Card Box */}
         <div style={{ maxWidth: '560px', margin: '0 auto' }}>
-          <div style={{
+          <div className="authenticity-card" style={{
             background: '#ffffff',
             border: '1.5px solid #e2e8f0',
             padding: '32px',
@@ -215,7 +215,7 @@ export default function AuthenticityPage({ onGoBack }) {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', fontSize: '0.72rem', fontWeight: 800, color: '#16a34a', marginTop: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '10px 16px', fontSize: '0.72rem', fontWeight: 800, color: '#16a34a', marginTop: '12px' }}>
                   <span>✓ LAB TESTED</span>
                   <span>✓ GMP CERTIFIED</span>
                   <span>✓ FSSAI APPROVED</span>
