@@ -30,6 +30,37 @@ import AdminDashboard from './components/AdminDashboard';
 import FAQSection from './components/FAQSection';
 import { Heart, Trash2, X, User, Mail, Phone, ShoppingBag, Calendar, Package, IndianRupee, LogOut, CheckCircle2, Clock, XCircle, Flame, Truck as TruckIcon } from 'lucide-react';
 
+const PAGE_PATH_MAP = {
+  'manufacturer-details': '/manufacturer-details',
+  'lab-reports': '/lab-reports',
+  'authenticity': '/authenticity',
+  'offers': '/offers',
+  'track-order': '/track-order',
+  'admin': '/admin',
+};
+
+const getTabFromLocation = () => {
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  const hash = window.location.hash.toLowerCase();
+
+  if (
+    path === '/manufacturer-details' ||
+    path === '/manufacture-details' ||
+    path === '/manufacturer' ||
+    hash === '#manufacturer-details' ||
+    hash === '#manufacture-details'
+  ) {
+    return 'manufacturer-details';
+  }
+  if (path === '/lab-reports' || hash === '#lab-reports') return 'lab-reports';
+  if (path === '/authenticity' || hash === '#authenticity') return 'authenticity';
+  if (path === '/offers' || hash === '#offers') return 'offers';
+  if (path === '/track-order' || hash === '#track-order') return 'track-order';
+  if (path === '/admin' || hash === '#admin') return 'admin';
+
+  return 'home';
+};
+
 export default function App() {
   const [productsList, setProductsList] = useState(staticProducts);
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
@@ -39,7 +70,7 @@ export default function App() {
       return saved ? JSON.parse(saved) : [];
     } catch { return []; }
   });
-  const [activeTab, setActiveTab] = useState('home');
+  const [activeTab, setActiveTab] = useState(() => getTabFromLocation());
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -308,6 +339,31 @@ export default function App() {
     };
     window.addEventListener('elmen:openManufacturer', handler);
     return () => window.removeEventListener('elmen:openManufacturer', handler);
+  }, []);
+
+  // Keep browser URL synced with standalone page routes and support Back/Forward & direct links
+  useEffect(() => {
+    const targetPath = PAGE_PATH_MAP[activeTab] || '/';
+    const currentPath = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+    const isHomeTab = !PAGE_PATH_MAP[activeTab];
+
+    if (!isHomeTab && currentPath !== targetPath) {
+      window.history.pushState({ tab: activeTab }, '', targetPath);
+    } else if (isHomeTab && Object.values(PAGE_PATH_MAP).includes(currentPath)) {
+      window.history.pushState({ tab: activeTab }, '', '/');
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    const syncFromUrl = () => {
+      setActiveTab(getTabFromLocation());
+    };
+    window.addEventListener('popstate', syncFromUrl);
+    window.addEventListener('hashchange', syncFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('hashchange', syncFromUrl);
+    };
   }, []);
 
   // Open terms modal when triggered from footer
