@@ -3473,11 +3473,99 @@ footer {
 }
 
 .manufacturer-th-serial {
-  width: 160px;
+  width: 130px;
 }
 
 .manufacturer-th-code {
-  width: 180px;
+  width: 130px;
+}
+
+.manufacturer-th-fssai {
+  width: 210px;
+}
+
+.manufacturer-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.manufacturer-section-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  color: #0f172a;
+}
+
+.manufacturer-marketed-section {
+  margin-bottom: 28px;
+}
+
+.manufacturer-marketed-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.manufacturer-marketed-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.manufacturer-marketed-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #0f172a;
+  letter-spacing: 0.3px;
+}
+
+.manufacturer-marketed-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #475569;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.manufacturer-fssai-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  align-self: flex-start;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.manufacturer-fssai-badge {
+  display: inline-block;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.86rem;
+  font-family: monospace;
+  letter-spacing: 0.4px;
 }
 
 .manufacturer-table tbody tr {
@@ -3709,13 +3797,26 @@ footer {
     padding-top: 2px;
   }
 
-  .manufacturer-table td:last-child {
-    border-bottom: none;
-    padding-bottom: 2px;
+  .manufacturer-table td.manufacturer-td-details {
     flex-direction: column;
     align-items: flex-start;
     text-align: left;
     gap: 8px;
+  }
+
+  .manufacturer-table td:last-child {
+    border-bottom: none;
+    padding-bottom: 2px;
+  }
+
+  .manufacturer-marketed-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .manufacturer-marketed-card {
+    padding: 16px;
+    border-radius: 16px;
   }
 
   .manufacturer-table td::before {
