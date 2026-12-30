@@ -141,7 +141,7 @@ export default function Footer({ onNavClick }) {
 
             {/* Social Icons row */}
             <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
-              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" style={{ color: '#888', transition: 'color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.color = '#fff'} onMouseLeave={(e) => e.currentTarget.style.color = '#888'}>
+              <a href="https://instagram.com/elmennutrition" target="_blank" rel="noopener noreferrer" style={{ color: '#888', transition: 'color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.color = '#fff'} onMouseLeave={(e) => e.currentTarget.style.color = '#888'}>
                 <Instagram size={18} />
               </a>
               <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" style={{ color: '#888', transition: 'color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.color = '#fff'} onMouseLeave={(e) => e.currentTarget.style.color = '#888'}>

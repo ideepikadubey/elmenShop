@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from "../config/api";
-import { ShoppingBag, Box, IndianRupee, AlertCircle, Plus, Edit2, Trash2, CheckCircle2, RotateCw, Filter, Eye, Truck, User, ArrowUp, ArrowDown, GripVertical, Save } from 'lucide-react';
+import { ShoppingBag, Box, IndianRupee, AlertCircle, Plus, Edit2, Trash2, CheckCircle2, RotateCw, Filter, Eye, Truck, User, ArrowUp, ArrowDown, GripVertical, Save, Image as ImageIcon, Video, Upload } from 'lucide-react';
 
 const CATEGORIES = [
   { key: 'proteins', label: 'Proteins' },
@@ -25,6 +25,24 @@ export default function AdminDashboard({ onRefreshStoreProducts, onLogout, onGoT
   const [excelFile, setExcelFile] = useState(null);
   const [isUploadingExcel, setIsUploadingExcel] = useState(false);
   const [verificationStats, setVerificationStats] = useState(null);
+  const [heroSlides, setHeroSlides] = useState([]);
+  const [heroMediaFiles, setHeroMediaFiles] = useState([]);
+  const [heroTitle, setHeroTitle] = useState('');
+  const [heroMediaUrl, setHeroMediaUrl] = useState('');
+  const [heroMediaType, setHeroMediaType] = useState('image');
+  const [isUploadingHero, setIsUploadingHero] = useState(false);
+  const [isSavingHeroOrder, setIsSavingHeroOrder] = useState(false);
+  const [editingHeroSlide, setEditingHeroSlide] = useState(null);
+  const [editHeroFile, setEditHeroFile] = useState(null);
+  const [instaVideos, setInstaVideos] = useState([]);
+  const [instaVideoFile, setInstaVideoFile] = useState(null);
+  const [instaPosterFile, setInstaPosterFile] = useState(null);
+  const [instaForm, setInstaForm] = useState({ title: '', subtitle: '', badge: 'Best Seller', videoUrl: '' });
+  const [isUploadingInstaVideo, setIsUploadingInstaVideo] = useState(false);
+  const [isSavingInstaOrder, setIsSavingInstaOrder] = useState(false);
+  const [editingInstaVideo, setEditingInstaVideo] = useState(null);
+  const [editInstaVideoFile, setEditInstaVideoFile] = useState(null);
+  const [editInstaPosterFile, setEditInstaPosterFile] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -163,6 +181,30 @@ export default function AdminDashboard({ onRefreshStoreProducts, onLogout, onGoT
         console.warn('Verification stats fetch error:', e);
       }
 
+      // Fetch hero slides
+      try {
+        const heroRes = await axios.get(`${API_BASE_URL}/api/hero/admin`, {
+          headers: getHeaders()
+        });
+        if (heroRes.data && heroRes.data.success) {
+          setHeroSlides(heroRes.data.slides || []);
+        }
+      } catch (e) {
+        console.warn('Hero slides fetch error:', e);
+      }
+
+      // Fetch Insta / Product Videos (max 4)
+      try {
+        const vidRes = await axios.get(`${API_BASE_URL}/api/product-videos/admin`, {
+          headers: getHeaders()
+        });
+        if (vidRes.data && vidRes.data.success) {
+          setInstaVideos(vidRes.data.videos || []);
+        }
+      } catch (e) {
+        console.warn('Insta videos fetch error:', e);
+      }
+
     } catch (err) {
       setErrorMsg(err.response?.data?.message || err.message || 'Failed to fetch admin dashboard records.');
     } finally {
@@ -212,6 +254,341 @@ export default function AdminDashboard({ onRefreshStoreProducts, onLogout, onGoT
   const showSuccess = (msg) => {
     setSuccessMsg(msg);
     setTimeout(() => setSuccessMsg(''), 4000);
+  };
+
+  const resolveHeroMediaUrl = (url) => {
+    if (!url) return '';
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    if (url.startsWith('/uploads')) return `${API_BASE_URL}${url}`;
+    return url;
+  };
+
+  const notifyHeroUpdated = () => {
+    window.dispatchEvent(new CustomEvent('elmen:heroUpdated'));
+  };
+
+  const handleUploadHeroMedia = async (e) => {
+    e.preventDefault();
+    if (heroMediaFiles.length === 0 && !heroMediaUrl.trim()) {
+      setErrorMsg('Please select image/video file(s) or enter a media URL.');
+      return;
+    }
+
+    setIsUploadingHero(true);
+    setErrorMsg('');
+    try {
+      const formData = new FormData();
+      heroMediaFiles.forEach((file) => {
+        formData.append('media', file);
+      });
+      if (heroTitle.trim()) formData.append('title', heroTitle.trim());
+      if (heroMediaFiles.length === 0 && heroMediaUrl.trim()) {
+        formData.append('mediaUrl', heroMediaUrl.trim());
+        formData.append('mediaType', heroMediaType);
+      }
+
+      const res = await axios.post(`${API_BASE_URL}/api/hero`, formData, {
+        headers: {
+          ...getHeaders(),
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      if (res.data && res.data.success) {
+        showSuccess(res.data.message || 'Hero media uploaded successfully!');
+        setHeroMediaFiles([]);
+        setHeroTitle('');
+        setHeroMediaUrl('');
+        setHeroMediaType('image');
+        await fetchAdminData();
+        notifyHeroUpdated();
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to upload hero media.');
+    } finally {
+      setIsUploadingHero(false);
+    }
+  };
+
+  const handleSeedDefaultHero = async () => {
+    setErrorMsg('');
+    try {
+      const res = await axios.post(`${API_BASE_URL}/api/hero/seed-defaults`, {}, {
+        headers: getHeaders()
+      });
+      if (res.data && res.data.success) {
+        showSuccess(res.data.message || 'Default hero banners imported.');
+        await fetchAdminData();
+        notifyHeroUpdated();
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to import default banners.');
+    }
+  };
+
+  const handleMoveHeroSlide = (fromIndex, toIndex) => {
+    if (toIndex < 0 || toIndex >= heroSlides.length) return;
+    const updated = [...heroSlides];
+    const [moved] = updated.splice(fromIndex, 1);
+    updated.splice(toIndex, 0, moved);
+    setHeroSlides(updated.map((item, idx) => ({ ...item, displayOrder: idx + 1 })));
+  };
+
+  const handleSaveHeroOrder = async () => {
+    setIsSavingHeroOrder(true);
+    setErrorMsg('');
+    try {
+      const slideOrders = heroSlides.map((s, idx) => ({
+        id: s._id,
+        displayOrder: idx + 1
+      }));
+      const res = await axios.put(`${API_BASE_URL}/api/hero/reorder`, { slideOrders }, {
+        headers: getHeaders()
+      });
+      if (res.data && res.data.success) {
+        showSuccess('Hero banner order saved successfully!');
+        await fetchAdminData();
+        notifyHeroUpdated();
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to save hero order.');
+    } finally {
+      setIsSavingHeroOrder(false);
+    }
+  };
+
+  const handleToggleHeroSlide = async (slide) => {
+    setErrorMsg('');
+    try {
+      await axios.put(
+        `${API_BASE_URL}/api/hero/${slide._id}`,
+        { isActive: !slide.isActive },
+        { headers: getHeaders() }
+      );
+      showSuccess(`Hero slide ${slide.isActive ? 'hidden' : 'activated'}.`);
+      await fetchAdminData();
+      notifyHeroUpdated();
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to update hero slide status.');
+    }
+  };
+
+  const handleUpdateHeroSlide = async (e) => {
+    e.preventDefault();
+    if (!editingHeroSlide) return;
+    setErrorMsg('');
+    try {
+      const formData = new FormData();
+      formData.append('title', editingHeroSlide.title || '');
+      formData.append('isActive', String(editingHeroSlide.isActive !== false));
+      if (editHeroFile) {
+        formData.append('media', editHeroFile);
+      } else if (editingHeroSlide.mediaUrl) {
+        formData.append('mediaUrl', editingHeroSlide.mediaUrl);
+        formData.append('mediaType', editingHeroSlide.mediaType || 'image');
+      }
+
+      const res = await axios.put(`${API_BASE_URL}/api/hero/${editingHeroSlide._id}`, formData, {
+        headers: {
+          ...getHeaders(),
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      if (res.data && res.data.success) {
+        showSuccess('Hero slide updated successfully!');
+        setEditingHeroSlide(null);
+        setEditHeroFile(null);
+        await fetchAdminData();
+        notifyHeroUpdated();
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to update hero slide.');
+    }
+  };
+
+  const handleDeleteHeroSlide = async (id) => {
+    if (!window.confirm('Delete this hero banner/video permanently?')) return;
+    setErrorMsg('');
+    try {
+      await axios.delete(`${API_BASE_URL}/api/hero/${id}`, {
+        headers: getHeaders()
+      });
+      showSuccess('Hero slide deleted.');
+      await fetchAdminData();
+      notifyHeroUpdated();
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to delete hero slide.');
+    }
+  };
+
+  const notifyInstaVideosUpdated = () => {
+    window.dispatchEvent(new CustomEvent('elmen:productVideosUpdated'));
+  };
+
+  const handleUploadInstaVideo = async (e) => {
+    e.preventDefault();
+    if (instaVideos.length >= 4) {
+      setErrorMsg('Maximum of 4 Insta videos allowed. Edit/replace or delete an existing video first.');
+      return;
+    }
+    if (!instaVideoFile && !instaForm.videoUrl.trim()) {
+      setErrorMsg('Please select a video file or enter a video URL.');
+      return;
+    }
+    if (!instaForm.title.trim()) {
+      setErrorMsg('Video title is required.');
+      return;
+    }
+
+    setIsUploadingInstaVideo(true);
+    setErrorMsg('');
+    try {
+      const formData = new FormData();
+      if (instaVideoFile) formData.append('video', instaVideoFile);
+      if (instaPosterFile) formData.append('poster', instaPosterFile);
+      formData.append('title', instaForm.title.trim());
+      formData.append('subtitle', instaForm.subtitle.trim());
+      formData.append('badge', instaForm.badge.trim() || 'Featured');
+      if (!instaVideoFile && instaForm.videoUrl.trim()) {
+        formData.append('videoUrl', instaForm.videoUrl.trim());
+      }
+
+      const res = await axios.post(`${API_BASE_URL}/api/product-videos`, formData, {
+        headers: {
+          ...getHeaders(),
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      if (res.data && res.data.success) {
+        showSuccess(res.data.message || 'Insta video uploaded successfully!');
+        setInstaVideoFile(null);
+        setInstaPosterFile(null);
+        setInstaForm({ title: '', subtitle: '', badge: 'Best Seller', videoUrl: '' });
+        await fetchAdminData();
+        notifyInstaVideosUpdated();
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to upload Insta video.');
+    } finally {
+      setIsUploadingInstaVideo(false);
+    }
+  };
+
+  const handleSeedDefaultInstaVideos = async () => {
+    setErrorMsg('');
+    try {
+      const res = await axios.post(`${API_BASE_URL}/api/product-videos/seed-defaults`, {}, {
+        headers: getHeaders()
+      });
+      if (res.data && res.data.success) {
+        showSuccess(res.data.message || 'Default 4 Insta videos imported.');
+        await fetchAdminData();
+        notifyInstaVideosUpdated();
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to import default Insta videos.');
+    }
+  };
+
+  const handleMoveInstaVideo = (fromIndex, toIndex) => {
+    if (toIndex < 0 || toIndex >= instaVideos.length) return;
+    const updated = [...instaVideos];
+    const [moved] = updated.splice(fromIndex, 1);
+    updated.splice(toIndex, 0, moved);
+    setInstaVideos(updated.map((item, idx) => ({ ...item, displayOrder: idx + 1 })));
+  };
+
+  const handleSaveInstaOrder = async () => {
+    setIsSavingInstaOrder(true);
+    setErrorMsg('');
+    try {
+      const videoOrders = instaVideos.map((v, idx) => ({
+        id: v._id,
+        displayOrder: idx + 1
+      }));
+      const res = await axios.put(`${API_BASE_URL}/api/product-videos/reorder`, { videoOrders }, {
+        headers: getHeaders()
+      });
+      if (res.data && res.data.success) {
+        showSuccess('Insta video display order saved!');
+        await fetchAdminData();
+        notifyInstaVideosUpdated();
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to save Insta video order.');
+    } finally {
+      setIsSavingInstaOrder(false);
+    }
+  };
+
+  const handleToggleInstaVideo = async (video) => {
+    setErrorMsg('');
+    try {
+      await axios.put(
+        `${API_BASE_URL}/api/product-videos/${video._id}`,
+        { isActive: !video.isActive },
+        { headers: getHeaders() }
+      );
+      showSuccess(`Insta video ${video.isActive ? 'hidden' : 'activated'}.`);
+      await fetchAdminData();
+      notifyInstaVideosUpdated();
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to update Insta video status.');
+    }
+  };
+
+  const handleUpdateInstaVideo = async (e) => {
+    e.preventDefault();
+    if (!editingInstaVideo) return;
+    if (!editingInstaVideo.title || !editingInstaVideo.title.trim()) {
+      setErrorMsg('Video title is required.');
+      return;
+    }
+    setErrorMsg('');
+    try {
+      const formData = new FormData();
+      formData.append('title', editingInstaVideo.title.trim());
+      formData.append('subtitle', editingInstaVideo.subtitle || '');
+      formData.append('badge', editingInstaVideo.badge || 'Featured');
+      formData.append('isActive', String(editingInstaVideo.isActive !== false));
+      if (editInstaVideoFile) formData.append('video', editInstaVideoFile);
+      if (editInstaPosterFile) formData.append('poster', editInstaPosterFile);
+
+      const res = await axios.put(`${API_BASE_URL}/api/product-videos/${editingInstaVideo._id}`, formData, {
+        headers: {
+          ...getHeaders(),
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      if (res.data && res.data.success) {
+        showSuccess('Insta video updated successfully!');
+        setEditingInstaVideo(null);
+        setEditInstaVideoFile(null);
+        setEditInstaPosterFile(null);
+        await fetchAdminData();
+        notifyInstaVideosUpdated();
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to update Insta video.');
+    }
+  };
+
+  const handleDeleteInstaVideo = async (id) => {
+    if (!window.confirm('Delete this Insta video permanently?')) return;
+    setErrorMsg('');
+    try {
+      await axios.delete(`${API_BASE_URL}/api/product-videos/${id}`, {
+        headers: getHeaders()
+      });
+      showSuccess('Insta video deleted.');
+      await fetchAdminData();
+      notifyInstaVideosUpdated();
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to delete Insta video.');
+    }
   };
 
   const handleDragStart = (e, idx) => {
@@ -790,6 +1167,12 @@ export default function AdminDashboard({ onRefreshStoreProducts, onLogout, onGoT
           <button className={`admin-tab-btn ${subTab === 'verification' ? 'active' : ''}`} onClick={() => setSubTab('verification')}>
             🛡️ CODES VERIFICATION ({verificationStats ? verificationStats.totalCount : 0})
           </button>
+          <button className={`admin-tab-btn ${subTab === 'hero' ? 'active' : ''}`} onClick={() => setSubTab('hero')}>
+            🖼️ HERO BANNERS & VIDEOS ({heroSlides.length})
+          </button>
+          <button className={`admin-tab-btn ${subTab === 'insta-videos' ? 'active' : ''}`} onClick={() => setSubTab('insta-videos')}>
+            🎬 INSTA VIDEOS ({instaVideos.length}/4)
+          </button>
         </div>
 
         {/* ── SUB TAB: OVERVIEW ── */}
@@ -1096,6 +1479,297 @@ export default function AdminDashboard({ onRefreshStoreProducts, onLogout, onGoT
                         </tr>
                       );
                     })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+
+        {/* ── SUB TAB: INSTA / PRODUCT VIDEOS (MAX 4) ── */}
+        {subTab === 'insta-videos' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
+              <div>
+                <h3 style={{ textTransform: 'uppercase', fontWeight: 900, margin: 0 }}>
+                  🎬 Watch Our Product Videos / Insta Reels ({instaVideos.length} / 4 Max)
+                </h3>
+                <p style={{ color: 'var(--text-gray)', fontSize: '0.85rem', marginTop: '4px', marginBottom: 0 }}>
+                  Manage up to 4 vertical product videos displayed in the fixed 4-card Instagram video section. When empty, the storefront falls back to the 4 default videos.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                {instaVideos.length < 4 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleSeedDefaultInstaVideos}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}
+                  >
+                    <Video size={15} /> Import Default 4 Videos
+                  </button>
+                )}
+                {instaVideos.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleSaveInstaOrder}
+                    disabled={isSavingInstaOrder}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}
+                  >
+                    <Save size={15} /> {isSavingInstaOrder ? 'Saving Order...' : 'Save Video Order'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Upload Form Card */}
+            <div style={{ background: 'var(--bg-dark-800)', border: '1px solid var(--bg-dark-600)', borderRadius: '14px', padding: '24px', marginBottom: '28px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+                <h4 style={{ textTransform: 'uppercase', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                  <Upload size={18} style={{ color: 'var(--primary-yellow)' }} /> Add Insta Video Slot ({instaVideos.length}/4 Used)
+                </h4>
+                {instaVideos.length >= 4 && (
+                  <span className="admin-badge badge-cancelled">
+                    Max 4 videos reached — Edit/Replace or Delete a slot below
+                  </span>
+                )}
+              </div>
+
+              <form onSubmit={handleUploadInstaVideo} style={{ display: 'flex', flexDirection: 'column', gap: '16px', opacity: instaVideos.length >= 4 ? 0.6 : 1 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Title *
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., Clean Whey Protein"
+                      value={instaForm.title}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, title: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Subtitle
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., 100% Pure Whey Isolate Blend"
+                      value={instaForm.subtitle}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, subtitle: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Top Badge Label
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., Best Seller"
+                      value={instaForm.badge}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, badge: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Video File * (MP4, WebM, MOV, OGG)
+                    </label>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime,video/ogg"
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaVideoFile(e.target.files?.[0] || null)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        background: 'var(--bg-dark-700)',
+                        border: '1px solid var(--bg-dark-600)',
+                        borderRadius: '8px',
+                        color: 'var(--text-white)',
+                        fontSize: '0.85rem'
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Poster / Thumbnail Image (Optional)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaPosterFile(e.target.files?.[0] || null)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        background: 'var(--bg-dark-700)',
+                        border: '1px solid var(--bg-dark-600)',
+                        borderRadius: '8px',
+                        color: 'var(--text-white)',
+                        fontSize: '0.85rem'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {!instaVideoFile && (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-muted)' }}>
+                      Or Paste Video URL (if not uploading a file)
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="https://... or /banner.mp4"
+                      value={instaForm.videoUrl}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, videoUrl: e.target.value })}
+                    />
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={instaVideos.length >= 4 || isUploadingInstaVideo || (!instaVideoFile && !instaForm.videoUrl.trim())}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    <Upload size={16} />
+                    {isUploadingInstaVideo ? 'Uploading Video...' : 'Upload Insta Video'}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Insta Videos List */}
+            {instaVideos.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--bg-dark-800)', borderRadius: '14px', border: '1px dashed var(--bg-dark-600)' }}>
+                <p style={{ color: 'var(--text-gray)', margin: '0 0 12px 0', fontWeight: 600 }}>
+                  No custom Insta videos uploaded yet. The storefront is currently showing the 4 default videos.
+                </p>
+                <button type="button" className="btn btn-secondary" onClick={handleSeedDefaultInstaVideos}>
+                  Import Default 4 Videos to Edit or Replace
+                </button>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Slot</th>
+                      <th>Video Preview</th>
+                      <th>Badge</th>
+                      <th>Title &amp; Subtitle</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {instaVideos.map((vid, idx) => (
+                      <tr key={vid._id}>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <strong>#{idx + 1}</strong>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ width: '24px', height: '24px' }}
+                                disabled={idx === 0}
+                                onClick={() => handleMoveInstaVideo(idx, idx - 1)}
+                                title="Move Up"
+                              >
+                                <ArrowUp size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ width: '24px', height: '24px' }}
+                                disabled={idx === instaVideos.length - 1}
+                                onClick={() => handleMoveInstaVideo(idx, idx + 1)}
+                                title="Move Down"
+                              >
+                                <ArrowDown size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div style={{ width: '90px', height: '140px', borderRadius: '10px', overflow: 'hidden', background: '#000', border: '1px solid var(--bg-dark-600)' }}>
+                            <video
+                              src={resolveHeroMediaUrl(vid.videoUrl)}
+                              poster={vid.posterUrl ? resolveHeroMediaUrl(vid.posterUrl) : undefined}
+                              muted
+                              playsInline
+                              controls
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                          </div>
+                        </td>
+                        <td>
+                          <span className="admin-badge" style={{ background: 'rgba(255, 190, 0, 0.16)', color: '#b45309' }}>
+                            {vid.badge || 'Featured'}
+                          </span>
+                        </td>
+                        <td>
+                          <strong style={{ display: 'block', fontSize: '0.9rem' }}>{vid.title}</strong>
+                          <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-gray)', marginTop: '2px' }}>{vid.subtitle}</span>
+                        </td>
+                        <td>
+                          <span className={`admin-badge ${vid.isActive ? 'badge-confirmed' : 'badge-cancelled'}`}>
+                            {vid.isActive ? 'Active' : 'Hidden'}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              style={{ color: 'var(--primary-yellow)' }}
+                              onClick={() => {
+                                setEditingInstaVideo({ ...vid });
+                                setEditInstaVideoFile(null);
+                                setEditInstaPosterFile(null);
+                              }}
+                              title="Edit / Replace Video"
+                            >
+                              <Edit2 size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary"
+                              style={{ padding: '4px 10px', fontSize: '0.72rem' }}
+                              onClick={() => handleToggleInstaVideo(vid)}
+                            >
+                              {vid.isActive ? 'Hide' : 'Show'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              style={{ color: 'var(--primary-red)' }}
+                              onClick={() => handleDeleteInstaVideo(vid._id)}
+                              title="Delete Video"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -1490,6 +2164,297 @@ export default function AdminDashboard({ onRefreshStoreProducts, onLogout, onGoT
           </div>
         )}
 
+
+        {/* ── SUB TAB: INSTA / PRODUCT VIDEOS (MAX 4) ── */}
+        {subTab === 'insta-videos' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
+              <div>
+                <h3 style={{ textTransform: 'uppercase', fontWeight: 900, margin: 0 }}>
+                  🎬 Watch Our Product Videos / Insta Reels ({instaVideos.length} / 4 Max)
+                </h3>
+                <p style={{ color: 'var(--text-gray)', fontSize: '0.85rem', marginTop: '4px', marginBottom: 0 }}>
+                  Manage up to 4 vertical product videos displayed in the fixed 4-card Instagram video section. When empty, the storefront falls back to the 4 default videos.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                {instaVideos.length < 4 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleSeedDefaultInstaVideos}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}
+                  >
+                    <Video size={15} /> Import Default 4 Videos
+                  </button>
+                )}
+                {instaVideos.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleSaveInstaOrder}
+                    disabled={isSavingInstaOrder}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}
+                  >
+                    <Save size={15} /> {isSavingInstaOrder ? 'Saving Order...' : 'Save Video Order'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Upload Form Card */}
+            <div style={{ background: 'var(--bg-dark-800)', border: '1px solid var(--bg-dark-600)', borderRadius: '14px', padding: '24px', marginBottom: '28px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+                <h4 style={{ textTransform: 'uppercase', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                  <Upload size={18} style={{ color: 'var(--primary-yellow)' }} /> Add Insta Video Slot ({instaVideos.length}/4 Used)
+                </h4>
+                {instaVideos.length >= 4 && (
+                  <span className="admin-badge badge-cancelled">
+                    Max 4 videos reached — Edit/Replace or Delete a slot below
+                  </span>
+                )}
+              </div>
+
+              <form onSubmit={handleUploadInstaVideo} style={{ display: 'flex', flexDirection: 'column', gap: '16px', opacity: instaVideos.length >= 4 ? 0.6 : 1 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Title *
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., Clean Whey Protein"
+                      value={instaForm.title}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, title: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Subtitle
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., 100% Pure Whey Isolate Blend"
+                      value={instaForm.subtitle}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, subtitle: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Top Badge Label
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., Best Seller"
+                      value={instaForm.badge}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, badge: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Video File * (MP4, WebM, MOV, OGG)
+                    </label>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime,video/ogg"
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaVideoFile(e.target.files?.[0] || null)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        background: 'var(--bg-dark-700)',
+                        border: '1px solid var(--bg-dark-600)',
+                        borderRadius: '8px',
+                        color: 'var(--text-white)',
+                        fontSize: '0.85rem'
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Poster / Thumbnail Image (Optional)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaPosterFile(e.target.files?.[0] || null)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        background: 'var(--bg-dark-700)',
+                        border: '1px solid var(--bg-dark-600)',
+                        borderRadius: '8px',
+                        color: 'var(--text-white)',
+                        fontSize: '0.85rem'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {!instaVideoFile && (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-muted)' }}>
+                      Or Paste Video URL (if not uploading a file)
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="https://... or /banner.mp4"
+                      value={instaForm.videoUrl}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, videoUrl: e.target.value })}
+                    />
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={instaVideos.length >= 4 || isUploadingInstaVideo || (!instaVideoFile && !instaForm.videoUrl.trim())}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    <Upload size={16} />
+                    {isUploadingInstaVideo ? 'Uploading Video...' : 'Upload Insta Video'}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Insta Videos List */}
+            {instaVideos.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--bg-dark-800)', borderRadius: '14px', border: '1px dashed var(--bg-dark-600)' }}>
+                <p style={{ color: 'var(--text-gray)', margin: '0 0 12px 0', fontWeight: 600 }}>
+                  No custom Insta videos uploaded yet. The storefront is currently showing the 4 default videos.
+                </p>
+                <button type="button" className="btn btn-secondary" onClick={handleSeedDefaultInstaVideos}>
+                  Import Default 4 Videos to Edit or Replace
+                </button>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Slot</th>
+                      <th>Video Preview</th>
+                      <th>Badge</th>
+                      <th>Title &amp; Subtitle</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {instaVideos.map((vid, idx) => (
+                      <tr key={vid._id}>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <strong>#{idx + 1}</strong>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ width: '24px', height: '24px' }}
+                                disabled={idx === 0}
+                                onClick={() => handleMoveInstaVideo(idx, idx - 1)}
+                                title="Move Up"
+                              >
+                                <ArrowUp size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ width: '24px', height: '24px' }}
+                                disabled={idx === instaVideos.length - 1}
+                                onClick={() => handleMoveInstaVideo(idx, idx + 1)}
+                                title="Move Down"
+                              >
+                                <ArrowDown size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div style={{ width: '90px', height: '140px', borderRadius: '10px', overflow: 'hidden', background: '#000', border: '1px solid var(--bg-dark-600)' }}>
+                            <video
+                              src={resolveHeroMediaUrl(vid.videoUrl)}
+                              poster={vid.posterUrl ? resolveHeroMediaUrl(vid.posterUrl) : undefined}
+                              muted
+                              playsInline
+                              controls
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                          </div>
+                        </td>
+                        <td>
+                          <span className="admin-badge" style={{ background: 'rgba(255, 190, 0, 0.16)', color: '#b45309' }}>
+                            {vid.badge || 'Featured'}
+                          </span>
+                        </td>
+                        <td>
+                          <strong style={{ display: 'block', fontSize: '0.9rem' }}>{vid.title}</strong>
+                          <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-gray)', marginTop: '2px' }}>{vid.subtitle}</span>
+                        </td>
+                        <td>
+                          <span className={`admin-badge ${vid.isActive ? 'badge-confirmed' : 'badge-cancelled'}`}>
+                            {vid.isActive ? 'Active' : 'Hidden'}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              style={{ color: 'var(--primary-yellow)' }}
+                              onClick={() => {
+                                setEditingInstaVideo({ ...vid });
+                                setEditInstaVideoFile(null);
+                                setEditInstaPosterFile(null);
+                              }}
+                              title="Edit / Replace Video"
+                            >
+                              <Edit2 size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary"
+                              style={{ padding: '4px 10px', fontSize: '0.72rem' }}
+                              onClick={() => handleToggleInstaVideo(vid)}
+                            >
+                              {vid.isActive ? 'Hide' : 'Show'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              style={{ color: 'var(--primary-red)' }}
+                              onClick={() => handleDeleteInstaVideo(vid._id)}
+                              title="Delete Video"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* ── SUB TAB: POPUP LEADS ── */}
         {subTab === 'leads' && (
           <div>
@@ -1743,6 +2708,578 @@ export default function AdminDashboard({ onRefreshStoreProducts, onLogout, onGoT
           </div>
         )}
 
+        {/* ── SUB TAB: HERO BANNERS & VIDEOS ── */}
+        {subTab === 'hero' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
+              <div>
+                <h3 style={{ textTransform: 'uppercase', fontWeight: 900, margin: 0 }}>
+                  🖼️ Hero Section Banners &amp; Videos ({heroSlides.length})
+                </h3>
+                <p style={{ color: 'var(--text-gray)', fontSize: '0.85rem', marginTop: '4px', marginBottom: 0 }}>
+                  Upload hero background images (JPEG, PNG, WebP) or videos (MP4, WebM, MOV) up to 100MB each. When no custom slides are active, the store displays the 6 default banners automatically.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleSeedDefaultHero}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}
+                >
+                  <ImageIcon size={15} /> Import Default Banners
+                </button>
+                {heroSlides.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleSaveHeroOrder}
+                    disabled={isSavingHeroOrder}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}
+                  >
+                    <Save size={15} /> {isSavingHeroOrder ? 'Saving Order...' : 'Save Slide Order'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Upload Form Card */}
+            <div style={{ background: 'var(--bg-dark-800)', border: '1px solid var(--bg-dark-600)', borderRadius: '14px', padding: '24px', marginBottom: '28px' }}>
+              <h4 style={{ textTransform: 'uppercase', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px', marginTop: 0 }}>
+                <Upload size={18} style={{ color: 'var(--primary-yellow)' }} /> Upload New Hero Image or Video
+              </h4>
+
+              <form onSubmit={handleUploadHeroMedia} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Select Image(s) or Video(s)
+                    </label>
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/ogg"
+                      onChange={(e) => setHeroMediaFiles(Array.from(e.target.files || []))}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        background: 'var(--bg-dark-700)',
+                        border: '1px solid var(--bg-dark-600)',
+                        borderRadius: '8px',
+                        color: 'var(--text-white)',
+                        fontSize: '0.85rem'
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Title / Alt Text (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., Summer Whey Launch Banner"
+                      value={heroTitle}
+                      onChange={(e) => setHeroTitle(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {heroMediaFiles.length === 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', paddingTop: '8px', borderTop: '1px dashed var(--bg-dark-600)' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-muted)' }}>
+                        Or Paste Image/Video URL
+                      </label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="https://... or /banner.mp4"
+                        value={heroMediaUrl}
+                        onChange={(e) => setHeroMediaUrl(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-muted)' }}>
+                        URL Media Type
+                      </label>
+                      <select
+                        className="form-input"
+                        value={heroMediaType}
+                        onChange={(e) => setHeroMediaType(e.target.value)}
+                      >
+                        <option value="image">Image</option>
+                        <option value="video">Video</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {heroMediaFiles.length > 0 && (
+                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                    {heroMediaFiles.map((file, idx) => {
+                      const isVid = file.type.startsWith('video/');
+                      const previewUrl = URL.createObjectURL(file);
+                      return (
+                        <div key={idx} style={{ width: '160px', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--bg-dark-600)', background: '#000' }}>
+                          {isVid ? (
+                            <video src={previewUrl} muted playsInline style={{ width: '100%', height: '90px', objectFit: 'cover', display: 'block' }} />
+                          ) : (
+                            <img src={previewUrl} alt={file.name} style={{ width: '100%', height: '90px', objectFit: 'cover', display: 'block' }} />
+                          )}
+                          <div style={{ padding: '6px 8px', fontSize: '0.72rem', color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {isVid ? '🎬 ' : '🖼️ '}{file.name}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                  {heroMediaFiles.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setHeroMediaFiles([])}
+                      style={{ fontSize: '0.8rem' }}
+                    >
+                      Clear Selection
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={isUploadingHero || (heroMediaFiles.length === 0 && !heroMediaUrl.trim())}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    <Upload size={16} />
+                    {isUploadingHero ? 'Uploading to Server...' : 'Upload & Publish to Hero'}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Hero Slides Table */}
+            {heroSlides.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--bg-dark-800)', borderRadius: '14px', border: '1px dashed var(--bg-dark-600)' }}>
+                <p style={{ color: 'var(--text-gray)', margin: '0 0 12px 0', fontWeight: 600 }}>
+                  No custom hero banners or videos uploaded yet. The storefront is currently showing the 6 default banners.
+                </p>
+                <button type="button" className="btn btn-secondary" onClick={handleSeedDefaultHero}>
+                  Import Default Banners to Customize
+                </button>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Order</th>
+                      <th>Preview</th>
+                      <th>Type</th>
+                      <th>Title / Alt Text</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {heroSlides.map((slide, idx) => {
+                      const src = resolveHeroMediaUrl(slide.mediaUrl);
+                      const isVid = slide.mediaType === 'video';
+                      return (
+                        <tr key={slide._id}>
+                          <td>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <strong>#{idx + 1}</strong>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <button
+                                  type="button"
+                                  className="btn-icon"
+                                  style={{ width: '24px', height: '24px' }}
+                                  disabled={idx === 0}
+                                  onClick={() => handleMoveHeroSlide(idx, idx - 1)}
+                                  title="Move Up"
+                                >
+                                  <ArrowUp size={12} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-icon"
+                                  style={{ width: '24px', height: '24px' }}
+                                  disabled={idx === heroSlides.length - 1}
+                                  onClick={() => handleMoveHeroSlide(idx, idx + 1)}
+                                  title="Move Down"
+                                >
+                                  <ArrowDown size={12} />
+                                </button>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <div style={{ width: '150px', height: '84px', borderRadius: '8px', overflow: 'hidden', background: '#000', border: '1px solid var(--bg-dark-600)' }}>
+                              {isVid ? (
+                                <video src={src} muted playsInline controls style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              ) : (
+                                <img src={src} alt={slide.title || 'Hero Banner'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              )}
+                            </div>
+                          </td>
+                          <td>
+                            <span
+                              className="admin-badge"
+                              style={{
+                                background: isVid ? 'rgba(168, 85, 247, 0.14)' : 'rgba(59, 130, 246, 0.14)',
+                                color: isVid ? '#9333ea' : '#2563eb',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px'
+                              }}
+                            >
+                              {isVid ? <Video size={12} /> : <ImageIcon size={12} />}
+                              {isVid ? 'Video' : 'Image'}
+                            </span>
+                          </td>
+                          <td>
+                            <strong style={{ display: 'block', fontSize: '0.88rem' }}>{slide.title || 'Untitled Banner'}</strong>
+                            <small style={{ color: 'var(--text-muted)', wordBreak: 'break-all' }}>{slide.mediaUrl}</small>
+                          </td>
+                          <td>
+                            <span className={`admin-badge ${slide.isActive ? 'badge-confirmed' : 'badge-cancelled'}`}>
+                              {slide.isActive ? 'Active' : 'Hidden'}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ color: 'var(--primary-yellow)' }}
+                                onClick={() => { setEditingHeroSlide({ ...slide }); setEditHeroFile(null); }}
+                                title="Edit / Replace Media"
+                              >
+                                <Edit2 size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-secondary"
+                                style={{ padding: '4px 10px', fontSize: '0.72rem' }}
+                                onClick={() => handleToggleHeroSlide(slide)}
+                              >
+                                {slide.isActive ? 'Hide' : 'Show'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ color: 'var(--primary-red)' }}
+                                onClick={() => handleDeleteHeroSlide(slide._id)}
+                                title="Delete Slide"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── SUB TAB: INSTA / PRODUCT VIDEOS (MAX 4) ── */}
+        {subTab === 'insta-videos' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
+              <div>
+                <h3 style={{ textTransform: 'uppercase', fontWeight: 900, margin: 0 }}>
+                  🎬 Watch Our Product Videos / Insta Reels ({instaVideos.length} / 4 Max)
+                </h3>
+                <p style={{ color: 'var(--text-gray)', fontSize: '0.85rem', marginTop: '4px', marginBottom: 0 }}>
+                  Manage up to 4 vertical product videos displayed in the fixed 4-card Instagram video section. When empty, the storefront falls back to the 4 default videos.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                {instaVideos.length < 4 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleSeedDefaultInstaVideos}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}
+                  >
+                    <Video size={15} /> Import Default 4 Videos
+                  </button>
+                )}
+                {instaVideos.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleSaveInstaOrder}
+                    disabled={isSavingInstaOrder}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}
+                  >
+                    <Save size={15} /> {isSavingInstaOrder ? 'Saving Order...' : 'Save Video Order'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Upload Form Card */}
+            <div style={{ background: 'var(--bg-dark-800)', border: '1px solid var(--bg-dark-600)', borderRadius: '14px', padding: '24px', marginBottom: '28px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+                <h4 style={{ textTransform: 'uppercase', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                  <Upload size={18} style={{ color: 'var(--primary-yellow)' }} /> Add Insta Video Slot ({instaVideos.length}/4 Used)
+                </h4>
+                {instaVideos.length >= 4 && (
+                  <span className="admin-badge badge-cancelled">
+                    Max 4 videos reached — Edit/Replace or Delete a slot below
+                  </span>
+                )}
+              </div>
+
+              <form onSubmit={handleUploadInstaVideo} style={{ display: 'flex', flexDirection: 'column', gap: '16px', opacity: instaVideos.length >= 4 ? 0.6 : 1 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Title *
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., Clean Whey Protein"
+                      value={instaForm.title}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, title: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Subtitle
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., 100% Pure Whey Isolate Blend"
+                      value={instaForm.subtitle}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, subtitle: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Top Badge Label
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., Best Seller"
+                      value={instaForm.badge}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, badge: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Video File * (MP4, WebM, MOV, OGG)
+                    </label>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime,video/ogg"
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaVideoFile(e.target.files?.[0] || null)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        background: 'var(--bg-dark-700)',
+                        border: '1px solid var(--bg-dark-600)',
+                        borderRadius: '8px',
+                        color: 'var(--text-white)',
+                        fontSize: '0.85rem'
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Poster / Thumbnail Image (Optional)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaPosterFile(e.target.files?.[0] || null)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        background: 'var(--bg-dark-700)',
+                        border: '1px solid var(--bg-dark-600)',
+                        borderRadius: '8px',
+                        color: 'var(--text-white)',
+                        fontSize: '0.85rem'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {!instaVideoFile && (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-muted)' }}>
+                      Or Paste Video URL (if not uploading a file)
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="https://... or /banner.mp4"
+                      value={instaForm.videoUrl}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, videoUrl: e.target.value })}
+                    />
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={instaVideos.length >= 4 || isUploadingInstaVideo || (!instaVideoFile && !instaForm.videoUrl.trim())}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    <Upload size={16} />
+                    {isUploadingInstaVideo ? 'Uploading Video...' : 'Upload Insta Video'}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Insta Videos List */}
+            {instaVideos.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--bg-dark-800)', borderRadius: '14px', border: '1px dashed var(--bg-dark-600)' }}>
+                <p style={{ color: 'var(--text-gray)', margin: '0 0 12px 0', fontWeight: 600 }}>
+                  No custom Insta videos uploaded yet. The storefront is currently showing the 4 default videos.
+                </p>
+                <button type="button" className="btn btn-secondary" onClick={handleSeedDefaultInstaVideos}>
+                  Import Default 4 Videos to Edit or Replace
+                </button>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Slot</th>
+                      <th>Video Preview</th>
+                      <th>Badge</th>
+                      <th>Title &amp; Subtitle</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {instaVideos.map((vid, idx) => (
+                      <tr key={vid._id}>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <strong>#{idx + 1}</strong>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ width: '24px', height: '24px' }}
+                                disabled={idx === 0}
+                                onClick={() => handleMoveInstaVideo(idx, idx - 1)}
+                                title="Move Up"
+                              >
+                                <ArrowUp size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ width: '24px', height: '24px' }}
+                                disabled={idx === instaVideos.length - 1}
+                                onClick={() => handleMoveInstaVideo(idx, idx + 1)}
+                                title="Move Down"
+                              >
+                                <ArrowDown size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div style={{ width: '90px', height: '140px', borderRadius: '10px', overflow: 'hidden', background: '#000', border: '1px solid var(--bg-dark-600)' }}>
+                            <video
+                              src={resolveHeroMediaUrl(vid.videoUrl)}
+                              poster={vid.posterUrl ? resolveHeroMediaUrl(vid.posterUrl) : undefined}
+                              muted
+                              playsInline
+                              controls
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                          </div>
+                        </td>
+                        <td>
+                          <span className="admin-badge" style={{ background: 'rgba(255, 190, 0, 0.16)', color: '#b45309' }}>
+                            {vid.badge || 'Featured'}
+                          </span>
+                        </td>
+                        <td>
+                          <strong style={{ display: 'block', fontSize: '0.9rem' }}>{vid.title}</strong>
+                          <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-gray)', marginTop: '2px' }}>{vid.subtitle}</span>
+                        </td>
+                        <td>
+                          <span className={`admin-badge ${vid.isActive ? 'badge-confirmed' : 'badge-cancelled'}`}>
+                            {vid.isActive ? 'Active' : 'Hidden'}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              style={{ color: 'var(--primary-yellow)' }}
+                              onClick={() => {
+                                setEditingInstaVideo({ ...vid });
+                                setEditInstaVideoFile(null);
+                                setEditInstaPosterFile(null);
+                              }}
+                              title="Edit / Replace Video"
+                            >
+                              <Edit2 size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary"
+                              style={{ padding: '4px 10px', fontSize: '0.72rem' }}
+                              onClick={() => handleToggleInstaVideo(vid)}
+                            >
+                              {vid.isActive ? 'Hide' : 'Show'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              style={{ color: 'var(--primary-red)' }}
+                              onClick={() => handleDeleteInstaVideo(vid._id)}
+                              title="Delete Video"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* ── SUB TAB: CUSTOMER ACCOUNTS ── */}
         {subTab === 'users' && (
           <div>
@@ -1908,6 +3445,297 @@ export default function AdminDashboard({ onRefreshStoreProducts, onLogout, onGoT
                           </tr>
                         );
                       })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+
+        {/* ── SUB TAB: INSTA / PRODUCT VIDEOS (MAX 4) ── */}
+        {subTab === 'insta-videos' && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
+              <div>
+                <h3 style={{ textTransform: 'uppercase', fontWeight: 900, margin: 0 }}>
+                  🎬 Watch Our Product Videos / Insta Reels ({instaVideos.length} / 4 Max)
+                </h3>
+                <p style={{ color: 'var(--text-gray)', fontSize: '0.85rem', marginTop: '4px', marginBottom: 0 }}>
+                  Manage up to 4 vertical product videos displayed in the fixed 4-card Instagram video section. When empty, the storefront falls back to the 4 default videos.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                {instaVideos.length < 4 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleSeedDefaultInstaVideos}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}
+                  >
+                    <Video size={15} /> Import Default 4 Videos
+                  </button>
+                )}
+                {instaVideos.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleSaveInstaOrder}
+                    disabled={isSavingInstaOrder}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}
+                  >
+                    <Save size={15} /> {isSavingInstaOrder ? 'Saving Order...' : 'Save Video Order'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Upload Form Card */}
+            <div style={{ background: 'var(--bg-dark-800)', border: '1px solid var(--bg-dark-600)', borderRadius: '14px', padding: '24px', marginBottom: '28px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+                <h4 style={{ textTransform: 'uppercase', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                  <Upload size={18} style={{ color: 'var(--primary-yellow)' }} /> Add Insta Video Slot ({instaVideos.length}/4 Used)
+                </h4>
+                {instaVideos.length >= 4 && (
+                  <span className="admin-badge badge-cancelled">
+                    Max 4 videos reached — Edit/Replace or Delete a slot below
+                  </span>
+                )}
+              </div>
+
+              <form onSubmit={handleUploadInstaVideo} style={{ display: 'flex', flexDirection: 'column', gap: '16px', opacity: instaVideos.length >= 4 ? 0.6 : 1 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Title *
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., Clean Whey Protein"
+                      value={instaForm.title}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, title: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Subtitle
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., 100% Pure Whey Isolate Blend"
+                      value={instaForm.subtitle}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, subtitle: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Top Badge Label
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g., Best Seller"
+                      value={instaForm.badge}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, badge: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Video File * (MP4, WebM, MOV, OGG)
+                    </label>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime,video/ogg"
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaVideoFile(e.target.files?.[0] || null)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        background: 'var(--bg-dark-700)',
+                        border: '1px solid var(--bg-dark-600)',
+                        borderRadius: '8px',
+                        color: 'var(--text-white)',
+                        fontSize: '0.85rem'
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-gray)' }}>
+                      Poster / Thumbnail Image (Optional)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaPosterFile(e.target.files?.[0] || null)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        background: 'var(--bg-dark-700)',
+                        border: '1px solid var(--bg-dark-600)',
+                        borderRadius: '8px',
+                        color: 'var(--text-white)',
+                        fontSize: '0.85rem'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {!instaVideoFile && (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: '6px', color: 'var(--text-muted)' }}>
+                      Or Paste Video URL (if not uploading a file)
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="https://... or /banner.mp4"
+                      value={instaForm.videoUrl}
+                      disabled={instaVideos.length >= 4}
+                      onChange={(e) => setInstaForm({ ...instaForm, videoUrl: e.target.value })}
+                    />
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={instaVideos.length >= 4 || isUploadingInstaVideo || (!instaVideoFile && !instaForm.videoUrl.trim())}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    <Upload size={16} />
+                    {isUploadingInstaVideo ? 'Uploading Video...' : 'Upload Insta Video'}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Insta Videos List */}
+            {instaVideos.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--bg-dark-800)', borderRadius: '14px', border: '1px dashed var(--bg-dark-600)' }}>
+                <p style={{ color: 'var(--text-gray)', margin: '0 0 12px 0', fontWeight: 600 }}>
+                  No custom Insta videos uploaded yet. The storefront is currently showing the 4 default videos.
+                </p>
+                <button type="button" className="btn btn-secondary" onClick={handleSeedDefaultInstaVideos}>
+                  Import Default 4 Videos to Edit or Replace
+                </button>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Slot</th>
+                      <th>Video Preview</th>
+                      <th>Badge</th>
+                      <th>Title &amp; Subtitle</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {instaVideos.map((vid, idx) => (
+                      <tr key={vid._id}>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <strong>#{idx + 1}</strong>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ width: '24px', height: '24px' }}
+                                disabled={idx === 0}
+                                onClick={() => handleMoveInstaVideo(idx, idx - 1)}
+                                title="Move Up"
+                              >
+                                <ArrowUp size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                style={{ width: '24px', height: '24px' }}
+                                disabled={idx === instaVideos.length - 1}
+                                onClick={() => handleMoveInstaVideo(idx, idx + 1)}
+                                title="Move Down"
+                              >
+                                <ArrowDown size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div style={{ width: '90px', height: '140px', borderRadius: '10px', overflow: 'hidden', background: '#000', border: '1px solid var(--bg-dark-600)' }}>
+                            <video
+                              src={resolveHeroMediaUrl(vid.videoUrl)}
+                              poster={vid.posterUrl ? resolveHeroMediaUrl(vid.posterUrl) : undefined}
+                              muted
+                              playsInline
+                              controls
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                          </div>
+                        </td>
+                        <td>
+                          <span className="admin-badge" style={{ background: 'rgba(255, 190, 0, 0.16)', color: '#b45309' }}>
+                            {vid.badge || 'Featured'}
+                          </span>
+                        </td>
+                        <td>
+                          <strong style={{ display: 'block', fontSize: '0.9rem' }}>{vid.title}</strong>
+                          <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-gray)', marginTop: '2px' }}>{vid.subtitle}</span>
+                        </td>
+                        <td>
+                          <span className={`admin-badge ${vid.isActive ? 'badge-confirmed' : 'badge-cancelled'}`}>
+                            {vid.isActive ? 'Active' : 'Hidden'}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              style={{ color: 'var(--primary-yellow)' }}
+                              onClick={() => {
+                                setEditingInstaVideo({ ...vid });
+                                setEditInstaVideoFile(null);
+                                setEditInstaPosterFile(null);
+                              }}
+                              title="Edit / Replace Video"
+                            >
+                              <Edit2 size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary"
+                              style={{ padding: '4px 10px', fontSize: '0.72rem' }}
+                              onClick={() => handleToggleInstaVideo(vid)}
+                            >
+                              {vid.isActive ? 'Hide' : 'Show'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-icon"
+                              style={{ color: 'var(--primary-red)' }}
+                              onClick={() => handleDeleteInstaVideo(vid._id)}
+                              title="Delete Video"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -2827,6 +4655,187 @@ export default function AdminDashboard({ onRefreshStoreProducts, onLogout, onGoT
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL: EDIT / REPLACE HERO SLIDE ── */}
+      {editingHeroSlide && (
+        <div className="admin-modal" onClick={() => { setEditingHeroSlide(null); setEditHeroFile(null); }}>
+          <div className="admin-modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '540px' }}>
+            <h3 style={{ textTransform: 'uppercase', fontWeight: 900, marginTop: 0, marginBottom: '18px' }}>
+              Edit Hero Slide
+            </h3>
+            <form onSubmit={handleUpdateHeroSlide} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px' }}>
+                  Title / Alt Text
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={editingHeroSlide.title || ''}
+                  onChange={(e) => setEditingHeroSlide({ ...editingHeroSlide, title: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px' }}>
+                  Replace Image or Video File (Optional)
+                </label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/ogg"
+                  onChange={(e) => setEditHeroFile(e.target.files?.[0] || null)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    background: 'var(--bg-dark-700)',
+                    border: '1px solid var(--bg-dark-600)',
+                    borderRadius: '8px',
+                    color: 'var(--text-white)',
+                    fontSize: '0.85rem'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.88rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={editingHeroSlide.isActive !== false}
+                    onChange={(e) => setEditingHeroSlide({ ...editingHeroSlide, isActive: e.target.checked })}
+                  />
+                  Active on Storefront Hero Section
+                </label>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', borderTop: '1px solid var(--bg-dark-600)', paddingTop: '16px' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => { setEditingHeroSlide(null); setEditHeroFile(null); }}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL: EDIT / REPLACE INSTA VIDEO ── */}
+      {editingInstaVideo && (
+        <div className="admin-modal" onClick={() => { setEditingInstaVideo(null); setEditInstaVideoFile(null); setEditInstaPosterFile(null); }}>
+          <div className="admin-modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '560px' }}>
+            <h3 style={{ textTransform: 'uppercase', fontWeight: 900, marginTop: 0, marginBottom: '18px' }}>
+              Edit / Replace Insta Video
+            </h3>
+            <form onSubmit={handleUpdateInstaVideo} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px' }}>
+                  Title *
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={editingInstaVideo.title || ''}
+                  onChange={(e) => setEditingInstaVideo({ ...editingInstaVideo, title: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px' }}>
+                  Subtitle
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={editingInstaVideo.subtitle || ''}
+                  onChange={(e) => setEditingInstaVideo({ ...editingInstaVideo, subtitle: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px' }}>
+                  Top Badge Label
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={editingInstaVideo.badge || ''}
+                  onChange={(e) => setEditingInstaVideo({ ...editingInstaVideo, badge: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px' }}>
+                  Replace Video File (Optional — deletes old uploaded video)
+                </label>
+                <input
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime,video/ogg"
+                  onChange={(e) => setEditInstaVideoFile(e.target.files?.[0] || null)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    background: 'var(--bg-dark-700)',
+                    border: '1px solid var(--bg-dark-600)',
+                    borderRadius: '8px',
+                    color: 'var(--text-white)',
+                    fontSize: '0.85rem'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '6px' }}>
+                  Replace Poster Image (Optional)
+                </label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setEditInstaPosterFile(e.target.files?.[0] || null)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    background: 'var(--bg-dark-700)',
+                    border: '1px solid var(--bg-dark-600)',
+                    borderRadius: '8px',
+                    color: 'var(--text-white)',
+                    fontSize: '0.85rem'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.88rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={editingInstaVideo.isActive !== false}
+                    onChange={(e) => setEditingInstaVideo({ ...editingInstaVideo, isActive: e.target.checked })}
+                  />
+                  Active on Storefront
+                </label>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', borderTop: '1px solid var(--bg-dark-600)', paddingTop: '16px' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => { setEditingInstaVideo(null); setEditInstaVideoFile(null); setEditInstaPosterFile(null); }}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Save Changes
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

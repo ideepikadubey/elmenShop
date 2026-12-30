@@ -12,8 +12,8 @@ const defaultPosts = [
     caption: '💪 Fuel Your Legacy! Clean Whey delivering real results every session. #ELMEN #FuelYourLegacy',
     likes: 1284,
     comments: 47,
-    handle: '@elmen_india',
-    permalink: 'https://instagram.com/elmen_india'
+    handle: '@elmennutrition',
+    permalink: 'https://instagram.com/elmennutrition'
   },
   {
     _id: "mock2",
@@ -21,8 +21,8 @@ const defaultPosts = [
     caption: '🔥 Unstoppable energy with Hunter Pre-Workout. Don\'t train without it. #PreWorkout #HunterMode',
     likes: 986,
     comments: 38,
-    handle: '@elmen_india',
-    permalink: 'https://instagram.com/elmen_india'
+    handle: '@elmennutrition',
+    permalink: 'https://instagram.com/elmennutrition'
   },
   {
     _id: "mock3",
@@ -30,8 +30,8 @@ const defaultPosts = [
     caption: '🏆 Premium quality, real ingredients. Because you deserve the best. #NutritionGoals #ELMEN',
     likes: 2103,
     comments: 64,
-    handle: '@elmen_india',
-    permalink: 'https://instagram.com/elmen_india'
+    handle: '@elmennutrition',
+    permalink: 'https://instagram.com/elmennutrition'
   },
   {
     _id: "mock4",
@@ -39,8 +39,8 @@ const defaultPosts = [
     caption: '⚡ Power, performance, and recovery — all in one stack. Shop the range now! #Gainz',
     likes: 1542,
     comments: 53,
-    handle: '@elmen_india',
-    permalink: 'https://instagram.com/elmen_india'
+    handle: '@elmennutrition',
+    permalink: 'https://instagram.com/elmennutrition'
   },
   {
     _id: "mock5",
@@ -48,8 +48,8 @@ const defaultPosts = [
     caption: '🌟 Your transformation starts here. Every rep counts. Every meal matters. #StrengthJourney',
     likes: 3218,
     comments: 92,
-    handle: '@elmen_india',
-    permalink: 'https://instagram.com/elmen_india'
+    handle: '@elmennutrition',
+    permalink: 'https://instagram.com/elmennutrition'
   }
 ];
 
@@ -84,12 +84,12 @@ export default function InstagramSection() {
           <div>
             <h2>Follow Us on <span>Instagram</span></h2>
             <a
-              href="https://instagram.com/elmen_india"
+              href="https://instagram.com/elmennutrition"
               target="_blank"
               rel="noopener noreferrer"
               className="insta-handle-link"
             >
-              @elmen_india <ExternalLink size={13} style={{ marginLeft: 4 }} />
+              @elmennutrition <ExternalLink size={13} style={{ marginLeft: 4 }} />
             </a>
           </div>
         </div>
@@ -129,13 +129,13 @@ export default function InstagramSection() {
         {/* CTA */}
         <div className="instagram-cta">
           <a
-            href="https://instagram.com/elmen_india"
+            href="https://instagram.com/elmennutrition"
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-instagram"
           >
             <img src="/instagram.png" alt="Instagram" style={{ width: 22, height: 22, objectFit: 'contain' }} />
-            Follow @elmen_india
+            Follow @elmennutrition
           </a>
         </div>
       </div>

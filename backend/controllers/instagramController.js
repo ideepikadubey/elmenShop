@@ -15,8 +15,8 @@ const defaultMockPosts = [
     caption: '💪 Fuel Your Legacy! Clean Whey delivering real results every session. #ELMEN #FuelYourLegacy',
     likes: 1284,
     comments: 47,
-    handle: '@elmen_india',
-    permalink: 'https://instagram.com/elmen_india'
+    handle: '@elmennutrition',
+    permalink: 'https://instagram.com/elmennutrition'
   },
   {
     _id: "mock2",
@@ -24,8 +24,8 @@ const defaultMockPosts = [
     caption: '🔥 Unstoppable energy with Hunter Pre-Workout. Don\'t train without it. #PreWorkout #HunterMode',
     likes: 986,
     comments: 38,
-    handle: '@elmen_india',
-    permalink: 'https://instagram.com/elmen_india'
+    handle: '@elmennutrition',
+    permalink: 'https://instagram.com/elmennutrition'
   },
   {
     _id: "mock3",
@@ -33,8 +33,8 @@ const defaultMockPosts = [
     caption: '🏆 Premium quality, real ingredients. Because you deserve the best. #NutritionGoals #ELMEN',
     likes: 2103,
     comments: 64,
-    handle: '@elmen_india',
-    permalink: 'https://instagram.com/elmen_india'
+    handle: '@elmennutrition',
+    permalink: 'https://instagram.com/elmennutrition'
   },
   {
     _id: "mock4",
@@ -42,8 +42,8 @@ const defaultMockPosts = [
     caption: '⚡ Power, performance, and recovery — all in one stack. Shop the range now! #Gainz',
     likes: 1542,
     comments: 53,
-    handle: '@elmen_india',
-    permalink: 'https://instagram.com/elmen_india'
+    handle: '@elmennutrition',
+    permalink: 'https://instagram.com/elmennutrition'
   },
   {
     _id: "mock5",
@@ -51,8 +51,8 @@ const defaultMockPosts = [
     caption: '🌟 Your transformation starts here. Every rep counts. Every meal matters. #StrengthJourney',
     likes: 3218,
     comments: 92,
-    handle: '@elmen_india',
-    permalink: 'https://instagram.com/elmen_india'
+    handle: '@elmennutrition',
+    permalink: 'https://instagram.com/elmennutrition'
   }
 ];
 
@@ -106,8 +106,8 @@ const getInstagramPosts = async (req, res) => {
               caption: item.caption || '',
               likes: stats.likes,
               comments: stats.comments,
-              permalink: item.permalink || 'https://instagram.com/elmen_india',
-              handle: item.username ? `@${item.username}` : '@elmen_india'
+              permalink: item.permalink || 'https://instagram.com/elmennutrition',
+              handle: item.username ? `@${item.username}` : '@elmennutrition'
             };
           });
 

@@ -17,6 +17,8 @@ const reviewRoutes    = require('./routes/reviews');
 const instagramRoutes    = require('./routes/instagram');
 const verificationRoutes = require('./routes/verification');
 const leadRoutes         = require('./routes/leads');
+const heroRoutes         = require('./routes/hero');
+const productVideoRoutes = require('./routes/productVideos');
 
 // Connect to MongoDB
 connectDB();
@@ -75,6 +77,8 @@ app.use('/api/reviews',      reviewRoutes);
 app.use('/api/instagram',    instagramRoutes);
 app.use('/api/verification', verificationRoutes);
 app.use('/api/leads',        leadRoutes);
+app.use('/api/hero',         heroRoutes);
+app.use('/api/product-videos', productVideoRoutes);
 
 // ── Health Check ─────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

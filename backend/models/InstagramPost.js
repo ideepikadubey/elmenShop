@@ -27,7 +27,7 @@ const instagramPostSchema = new mongoose.Schema({
   handle: {
     type: String,
     trim: true,
-    default: '@elmen_india'
+    default: '@elmennutrition'
   }
 }, { timestamps: true });
 

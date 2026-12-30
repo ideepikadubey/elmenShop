@@ -1,6 +1,9 @@
-import React, { useState, useRef } from 'react';
-import { Play, Pause, Volume2, VolumeX, Instagram, ExternalLink, Sparkles } from 'lucide-react';
-const videoList = [
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import axios from 'axios';
+import { Play, Pause, Volume2, VolumeX, ExternalLink, Sparkles } from 'lucide-react';
+import { API_BASE_URL } from '../config/api';
+
+const DEFAULT_VIDEOS = [
   {
     id: 'vid-1',
     title: 'Clean Whey Protein',
@@ -34,16 +37,26 @@ const videoList = [
     subtitle: 'Essential Vitamins, Minerals & Joint Support',
     src: '/p3.mp4',
     fallbackSrc: '/banner.mp4',
-    poster: 'fitfoods.png',
+    poster: '/fitfoods.png',
     badge: 'Wellness'
   }
 ];
+
+const resolveMediaUrl = (url) => {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (url.startsWith('/uploads')) return `${API_BASE_URL}${url}`;
+  return url;
+};
 
 function VideoCard({ video }) {
   const videoRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [hasError, setHasError] = useState(false);
+
+  const videoSrc = resolveMediaUrl(video.videoUrl || video.src);
+  const posterSrc = resolveMediaUrl(video.posterUrl || video.poster);
 
   const togglePlay = () => {
     if (!videoRef.current) return;
@@ -77,8 +90,8 @@ function VideoCard({ video }) {
       <div className="product-video-wrapper">
         <video
           ref={videoRef}
-          src={hasError ? video.fallbackSrc : video.src}
-          poster={video.poster}
+          src={hasError ? video.fallbackSrc : videoSrc}
+          poster={posterSrc || undefined}
           loop
           muted={isMuted}
           playsInline
@@ -92,7 +105,7 @@ function VideoCard({ video }) {
         <div className="video-card-top-bar">
           <span className="video-badge">
             <Sparkles size={12} style={{ marginRight: 4 }} />
-            {video.badge}
+            {video.badge || 'Featured'}
           </span>
           <button
             className="video-mute-btn"
@@ -122,6 +135,27 @@ function VideoCard({ video }) {
 }
 
 export default function ProductVideosSection() {
+  const [videoList, setVideoList] = useState(DEFAULT_VIDEOS);
+
+  const fetchVideos = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API_BASE_URL}/api/product-videos`);
+      if (res.data && res.data.success && Array.isArray(res.data.videos) && res.data.videos.length > 0) {
+        setVideoList(res.data.videos.slice(0, 4));
+      } else {
+        setVideoList(DEFAULT_VIDEOS);
+      }
+    } catch {
+      setVideoList(DEFAULT_VIDEOS);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchVideos();
+    window.addEventListener('elmen:productVideosUpdated', fetchVideos);
+    return () => window.removeEventListener('elmen:productVideosUpdated', fetchVideos);
+  }, [fetchVideos]);
+
   return (
     <section className="product-videos-section">
       <div className="container">
@@ -139,34 +173,34 @@ export default function ProductVideosSection() {
 
           {/* Instagram Button in Header */}
           <a
-            href="https://instagram.com/elmen_india"
+            href="https://instagram.com/elmennutrition"
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-instagram header-insta-btn"
           >
             <img src="/instagram.png" alt="Instagram" style={{ width: 20, height: 20, objectFit: 'contain' }} />
-            Follow @elmen_india
+            Follow @elmennutrition
             <ExternalLink size={14} style={{ marginLeft: 2 }} />
           </a>
         </div>
 
         {/* Videos Grid */}
         <div className="product-videos-grid">
-          {videoList.map((video) => (
-            <VideoCard key={video.id} video={video} />
+          {videoList.slice(0, 4).map((video) => (
+            <VideoCard key={video._id || video.id} video={video} />
           ))}
         </div>
 
         {/* Footer Instagram CTA */}
         <div className="instagram-cta" style={{ marginTop: 32 }}>
           <a
-            href="https://instagram.com/elmen_india"
+            href="https://instagram.com/elmennutrition"
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-instagram"
           >
             <img src="/instagram.png" alt="Instagram" style={{ width: 22, height: 22, objectFit: 'contain' }} />
-            Follow @elmen_india on Instagram
+            Follow @elmennutrition on Instagram
             <ExternalLink size={16} style={{ marginLeft: 4 }} />
           </a>
         </div>
